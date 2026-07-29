@@ -75,6 +75,10 @@ func checkTargets(targets []string) (map[string]bool, error) {
 }
 
 func (c *Counter) Run(targets []string) (*Result, error) {
+	if len(targets) == 0 {
+		targets = []string{"."}
+	}
+
 	isDir, err := checkTargets(targets)
 	if err != nil {
 		return nil, err
@@ -92,24 +96,17 @@ func (c *Counter) Run(targets []string) (*Result, error) {
 		go c.analyzeFilesWorker()
 	}
 
-	combinedResult := Result{}
 	for _, target := range targets {
 		if isDir[target] {
 			err := c.walkDir(target)
 			if err != nil {
+				close(c.filesToAnalyze)
+				c.workers.Wait()
 				return nil, err
 			}
-			c.workers.Wait()
-
-			result := Result{
-				c.lines,
-			}
-
-			combinedResult = MergeResults(combinedResult, result)
 		} else {
 			c.FilesFound.Add(1)
 			c.filesToAnalyze <- target
-			
 		}
 
 	}
@@ -117,7 +114,14 @@ func (c *Counter) Run(targets []string) (*Result, error) {
 	close(c.filesToAnalyze)
 	c.workers.Wait()
 
-	return &combinedResult, nil
+	result := Result{LinesByExtension: make(map[string]int)}
+	c.linesLock.Lock()
+	for ext, count := range c.lines {
+		result.LinesByExtension[ext] = count
+	}
+	c.linesLock.Unlock()
+
+	return &result, nil
 }
 
 func (c *Counter) startAnalysis() {

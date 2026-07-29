@@ -3,10 +3,11 @@ package main
 import (
 	"flag"
 	"io"
+	"strings"
 )
 
 type cliOptions struct {
-	dir     string
+	dirs    multiStringFlag
 	version bool
 	help    bool
 	hidden  bool
@@ -18,12 +19,23 @@ type cliOptions struct {
 	verbose bool
 }
 
+type multiStringFlag []string
+
+func (m *multiStringFlag) String() string {
+	return strings.Join(*m, ",")
+}
+
+func (m *multiStringFlag) Set(value string) error {
+	*m = append(*m, value)
+	return nil
+}
+
 func parseFlags(stderr io.Writer, args []string) (*cliOptions, *flag.FlagSet, error) {
 	opts := &cliOptions{}
 	fs := flag.NewFlagSet(ProgramName, flag.ContinueOnError)
 	fs.SetOutput(stderr)
 
-	fs.StringVar(&opts.dir, "dir", ".", "The directory to analyze")
+	fs.Var(&opts.dirs, "dir", "The directories or files to analyze. Can be repeated.")
 	fs.BoolVar(&opts.version, "version", false, "Print the version and exit")
 	fs.BoolVar(&opts.version, "v", false, "Print the version and exit")
 	fs.BoolVar(&opts.help, "help", false, "Print the help message and exit")

@@ -17,7 +17,9 @@ func run(stdout, stderr io.Writer, args []string) error {
 		return err
 	}
 
-	targets := fs.Args()
+	targets := make([]string, 0, len(opts.dirs)+len(fs.Args()))
+	targets = append(targets, opts.dirs...)
+	targets = append(targets, fs.Args()...)
 	if len(targets) == 0 {
 		targets = []string{"."}
 	}
@@ -34,7 +36,10 @@ func run(stdout, stderr io.Writer, args []string) error {
 	}
 
 	if opts.help {
-		fmt.Fprintf(stdout, "Usage: %s [options]\n", ProgramName)
+		fmt.Fprintf(stdout, "Usage: %s [options] [--dir PATH ...] [PATH ...]\n", ProgramName)
+		fmt.Fprintln(stdout, "")
+		fmt.Fprintln(stdout, "You can pass multiple directories or files using repeated --dir flags or positional arguments.")
+		fmt.Fprintln(stdout, "")
 		fs.SetOutput(stdout)
 		fs.PrintDefaults()
 		return nil
@@ -48,7 +53,6 @@ func run(stdout, stderr io.Writer, args []string) error {
 	counter := lines.NewCounter(config)
 
 	stopProgress := make(chan struct{})
-	defer close(stopProgress)
 
 	startTime := time.Now()
 
@@ -63,7 +67,7 @@ func run(stdout, stderr io.Writer, args []string) error {
 	}
 
 	if showProgress {
-		stopProgress <- struct{}{}
+		close(stopProgress)
 		reportProgress(stderr, startTime, counter)
 		fmt.Fprintf(stderr, "\n")
 	}

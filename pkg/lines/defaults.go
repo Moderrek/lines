@@ -2,7 +2,7 @@ package lines
 
 import "strings"
 
-// DefaultIgnoredDirs returns slice of default directories to ignore.
+// DefaultIgnoredDirs returns the default directories to ignore.
 func DefaultIgnoredDirs() map[string]struct{} {
 	return map[string]struct{}{
 		"node_modules": {},
@@ -12,7 +12,7 @@ func DefaultIgnoredDirs() map[string]struct{} {
 	}
 }
 
-// DefaultIgnoredExtensions returns set of default file extensions to ignore.
+// DefaultIgnoredExtensions returns the default file extensions to ignore.
 func DefaultIgnoredExtensions() map[string]struct{} {
 	return makeExtensionSet(
 		"exe", "dll", "so", "dylib", "msi", "mui", "mun",
@@ -39,13 +39,36 @@ func DefaultIgnoredExtensions() map[string]struct{} {
 	)
 }
 
-// makeExtensionSet makes set of file extensions for faster search.
+// IgnoredDirSet builds a directory ignore set from a list of directory names.
+func IgnoredDirSet(items ...string) map[string]struct{} {
+	return makeStringSet(items...)
+}
+
+// IgnoredExtensionSet builds a file extension ignore set from a list of extensions.
+// Extensions may be passed with or without a leading dot.
+func IgnoredExtensionSet(items ...string) map[string]struct{} {
+	return makeExtensionSet(items...)
+}
+
+// makeExtensionSet makes a set of file extensions for faster lookup.
 // The extensions are stored in lowercase and prefixed with a dot.
 // NOTE: Extensions are prefixed with dot to avoid stripping out the dot for every file.
 func makeExtensionSet(items ...string) map[string]struct{} {
 	set := make(map[string]struct{}, len(items))
 	for _, item := range items {
-		set["."+strings.ToLower(item)] = struct{}{}
+		normalized := strings.TrimPrefix(strings.ToLower(item), ".")
+		if normalized == "" {
+			continue
+		}
+		set["."+normalized] = struct{}{}
+	}
+	return set
+}
+
+func makeStringSet(items ...string) map[string]struct{} {
+	set := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		set[item] = struct{}{}
 	}
 	return set
 }

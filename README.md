@@ -22,18 +22,34 @@ The tool is designed for performance, utilizing goroutines to process files in p
 To install the `lines` command-line tool, ensure you have [Go](https://go.dev/doc/install) installed and configured, then run:
 
 ```shell
-go install github.com/Moderrek/lines/cmd/lines@latest
+go install github.com/Moderrek/lines/cmd/lines@v1.3.0
 ```
 
-This will download the source, compile it, and place the `lines` binary in your Go bin directory (`$GOPATH/bin` or `$HOME/go/in`).
+This will download the source, compile it, and place the `lines` binary in your Go bin directory (`$GOPATH/bin` or `$HOME/go/bin`). The binary works on Linux and Windows, and the release assets are published for both platforms.
+
+If you want to use the library in another Go module, add it with:
+
+```shell
+go get github.com/Moderrek/lines@v1.3.0
+```
+
+Then import the package from `pkg/lines`:
+
+```go
+import "github.com/Moderrek/lines/pkg/lines"
+```
 
 ## Usage
 
-The `lines` command accepts the following flags:
+The `lines` command accepts the following flags and targets:
+
+```text
+Usage: lines [options] [--dir PATH ...] [PATH ...]
+```
+
+You can analyze multiple directories or files in one run by repeating `--dir` or passing positional arguments.
 
 ```
-Usage: lines [options]
-
 Options:
   -color
         Force color output (e.g. when piping)
@@ -53,6 +69,10 @@ Options:
         Verbose output
   -version
         Print the version
+```
+
+```shell
+lines --dir ./cmd --dir ./pkg ./README.md
 ```
 
 ### Example
@@ -84,10 +104,6 @@ Example output (`--json`):
 
 The core counting logic is available as a library.
 It can be imported into other Go projects.
-
-```go
-import "github.com/Moderrek/lines/pkg/lines"
-```
 
 ### Example
 
@@ -128,20 +144,14 @@ You can customize which directories and file extensions to ignore:
 ```go
 config := lines.Config{
 	IncludeHidden: false,
-	IgnoredDirs: map[string]struct{}{
-		"node_modules": {},
-		".git":         {},
-	},
-	IgnoredExtensions: map[string]struct{}{
-		".exe": {},
-		".env": {},
-	},
+      IgnoredDirs: lines.IgnoredDirSet("node_modules", ".git"),
+      IgnoredExtensions: lines.IgnoredExtensionSet("exe", ".env"),
 }
 counter := lines.NewCounter(config)
 result, err := counter.Run("./src")
 ```
 
-If `IgnoredDirs` or `IgnoredExtensions` are not provided, the library uses sensible defaults.
+If `IgnoredDirs` or `IgnoredExtensions` are not provided, the library uses sensible defaults. The helper functions above are optional, but they make the config easier to read.
 
 ## Building from Source
 
@@ -158,6 +168,22 @@ If `IgnoredDirs` or `IgnoredExtensions` are not provided, the library uses sensi
    go build ./cmd/lines
    ```
    This will create a `lines` executable in the current directory.
+
+### Releasing
+
+For v1.3.0, the intended distribution flow is:
+
+```shell
+go install github.com/Moderrek/lines/cmd/lines@v1.3.0
+```
+
+Or, if you are integrating the library into another module:
+
+```shell
+go get github.com/Moderrek/lines@v1.3.0
+```
+
+The GitHub release pipeline builds binaries for Linux and Windows so users without Go installed can download a ready-made executable.
 
 ## License
 
