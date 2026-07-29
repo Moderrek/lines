@@ -13,10 +13,8 @@
 
 </div>
 
-A concurrent, non-blank line counter for source code directories, written in GO.
-
+A concurrent non-blank line counter for source code directories, written in Go.
 It recursively walks a directory, concurrently analyzes files, and reports the number of non-blank lines of code, grouped by file extension.
-
 The tool is designed for performance, utilizing goroutines to process files in parallel.
 
 ## Installation
@@ -24,33 +22,57 @@ The tool is designed for performance, utilizing goroutines to process files in p
 To install the `lines` command-line tool, ensure you have [Go](https://go.dev/doc/install) installed and configured, then run:
 
 ```shell
-go install github.com/moderrek/lines/cmd/lines@latest
+go install github.com/Moderrek/lines/cmd/lines@v1.3.0
 ```
 
-This will download the source, compile it, and place the `lines` binary in your Go bin directory (`$GOPATH/bin` or `$HOME/go/in`).
+This will download the source, compile it, and place the `lines` binary in your Go bin directory (`$GOPATH/bin` or `$HOME/go/bin`). The binary works on Linux and Windows, and the release assets are published for both platforms.
+
+If you want to use the library in another Go module, add it with:
+
+```shell
+go get github.com/Moderrek/lines@v1.3.0
+```
+
+Then import the package from `pkg/lines`:
+
+```go
+import "github.com/Moderrek/lines/pkg/lines"
+```
 
 ## Usage
 
-The `lines` command accepts the following flags:
+The `lines` command accepts the following flags and targets:
+
+```text
+Usage: lines [options] [--dir PATH ...] [PATH ...]
+```
+
+You can analyze multiple directories or files in one run by repeating `--dir` or passing positional arguments.
 
 ```
-Usage: lines [options]
-
 Options:
-  -dir string
-        The directory to analyze (default ".")
-  -hidden
-        Include hidden files and directories in the analysis
-  -top uint
-        Show only the top N extensions by line count
+  -color
+        Force color output (e.g. when piping)
   -no-color
-        Disable colorized output
+        Disable color output
+  -help
+        Print the help message
+  -hidden
+        Allows to analyze hidden files
+  -jobs uint
+        Specifies the number of jobs
   -json
         Output results in JSON format
+  -top uint
+        Print the top N extensions
+  -verbose
+        Verbose output
   -version
-        Print version information and exit
-  -help
-        Show this help message and exit
+        Print the version
+```
+
+```shell
+lines --dir ./cmd --dir ./pkg ./README.md
 ```
 
 ### Example
@@ -58,23 +80,23 @@ Options:
 To analyze the directory `~/projects/my-app` and display the top 5 extensions:
 
 ```shell
-lines --dir ~/projects/my-app --top 5
+lines --top 5 ~/projects/my-app
 ```
 
 To get the output in JSON format, which can be piped to other tools like `jq`:
 
 ```shell
-lines --dir ~/projects/my-app --json
+lines --json ~/projects/my-app
 ```
 
 Example output (`--json`):
 ```json
 {
-  ".css": 1122,
-  ".go": 15230,
-  ".html": 4357,
-  ".js": 8828,
-  ".mod": 4980
+    ".css": 1122,
+    ".go": 15230,
+    ".html": 4357,
+    ".js": 8828,
+    ".mod": 4980
 }
 ```
 
@@ -82,10 +104,6 @@ Example output (`--json`):
 
 The core counting logic is available as a library.
 It can be imported into other Go projects.
-
-```go
-import "github.com/moderrek/lines/pkg/lines"
-```
 
 ### Example
 
@@ -96,7 +114,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/moderrek/lines/pkg/lines"
+	"github.com/Moderrek/lines/pkg/lines"
 )
 
 func main() {
@@ -126,14 +144,14 @@ You can customize which directories and file extensions to ignore:
 ```go
 config := lines.Config{
 	IncludeHidden: false,
-	IgnoredDirs: []string{"node_modules", "vendor", ".git", "target", "dist"},
-	IgnoredExtensions: []string{".exe", ".dll", ".jpg", ".png"},
+      IgnoredDirs: lines.IgnoredDirSet("node_modules", ".git"),
+      IgnoredExtensions: lines.IgnoredExtensionSet("exe", ".env"),
 }
 counter := lines.NewCounter(config)
 result, err := counter.Run("./src")
 ```
 
-If `IgnoredDirs` or `IgnoredExtensions` are not provided, the library uses sensible defaults.
+If `IgnoredDirs` or `IgnoredExtensions` are not provided, the library uses sensible defaults. The helper functions above are optional, but they make the config easier to read.
 
 ## Building from Source
 
@@ -151,7 +169,23 @@ If `IgnoredDirs` or `IgnoredExtensions` are not provided, the library uses sensi
    ```
    This will create a `lines` executable in the current directory.
 
+### Releasing
+
+For v1.3.0, the intended distribution flow is:
+
+```shell
+go install github.com/Moderrek/lines/cmd/lines@v1.3.0
+```
+
+Or, if you are integrating the library into another module:
+
+```shell
+go get github.com/Moderrek/lines@v1.3.0
+```
+
+The GitHub release pipeline builds binaries for Linux and Windows so users without Go installed can download a ready-made executable.
+
 ## License
 
 This project is licensed under the MIT License.
-See the [LICENSE](LICENSE) file for details.
+See the [LICENSE](./LICENSE) file for details.
