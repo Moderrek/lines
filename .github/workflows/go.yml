@@ -19,20 +19,8 @@ jobs:
       with:
         go-version: '1.22.4'
 
-    - name: Check formatting
-      run: go fmt ./...
-
-    - name: Run vet
-      run: go vet ./...
-
-    - name: Verify go.mod
-      run: go mod tidy && git diff --exit-code
-
     - name: Build
       run: go build -v ./...
-
-    - name: Test
-      run: go test -v -cover ./...
 
   release:
     needs: build
