@@ -29,19 +29,24 @@ func (c *Counter) walkDir(dir string) error {
 				c.logVerbosef("skipping ignored directory: %q", filepath.ToSlash(path))
 				return filepath.SkipDir
 			}
+
+			// continue walking
 			return nil
 		}
 
 		if d.Type().IsRegular() && c.shouldAnalyzeFile(path, d.Name()) {
+			// Enqueue the file for analysis.
 			c.logVerbosef("found file to analyze: %q", filepath.ToSlash(path))
 			c.FilesFound.Add(1)
 			c.filesToAnalyze <- path
 		} else {
+			// File is skipped because it is not a regular file or its extension is ignored.
 			c.logVerbosef("skipping file: %q", filepath.ToSlash(path))
 		}
 
 		return nil
 	})
+
 	return err
 }
 

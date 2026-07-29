@@ -22,7 +22,7 @@ The tool is designed for performance, utilizing goroutines to process files in p
 To install the `lines` command-line tool, ensure you have [Go](https://go.dev/doc/install) installed and configured, then run:
 
 ```shell
-go install github.com/moderrek/lines/cmd/lines@latest
+go install github.com/Moderrek/lines/cmd/lines@latest
 ```
 
 This will download the source, compile it, and place the `lines` binary in your Go bin directory (`$GOPATH/bin` or `$HOME/go/in`).
@@ -86,7 +86,7 @@ The core counting logic is available as a library.
 It can be imported into other Go projects.
 
 ```go
-import "github.com/moderrek/lines/pkg/lines"
+import "github.com/Moderrek/lines/pkg/lines"
 ```
 
 ### Example
@@ -98,7 +98,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/moderrek/lines/pkg/lines"
+	"github.com/Moderrek/lines/pkg/lines"
 )
 
 func main() {

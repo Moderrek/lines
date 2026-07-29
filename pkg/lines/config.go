@@ -1,5 +1,9 @@
 package lines
 
+// TODO: consider storing ignored directories and extensions as slices instead of maps.
+// We can convert them to maps during initialization.
+// This would make the configuration more user-friendly while still allowing for efficient lookups during analysis.
+
 // Config holds settings for the line counting process.
 type Config struct {
 	// IncludeHidden analyzes hidden files and directories (starting with '.').

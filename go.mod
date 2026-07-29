@@ -1,4 +1,4 @@
-module github.com/moderrek/lines
+module github.com/Moderrek/lines
 
 go 1.22.4
 

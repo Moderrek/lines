@@ -1,6 +1,7 @@
 package lines
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +9,8 @@ import (
 	"sync"
 	"sync/atomic"
 )
+
+// TODO: add handle log function.
 
 // Counter analyzes directories and counts non-blank lines of code.
 type Counter struct {
@@ -21,6 +24,8 @@ type Counter struct {
 
 	FilesFound     atomic.Int64
 	FilesProcessed atomic.Int64
+
+	isWorking bool
 }
 
 // NewCounter creates a new Counter with the given configuration.
@@ -53,23 +58,77 @@ func configWithDefaults(config Config) Config {
 	return config
 }
 
-// Run analyzes the given directory and returns the results.
-// It recursively walks the directory tree using goroutines for performance.
-func (c *Counter) Run(dir string) (*Result, error) {
-	c.reset()
+// checkTargets checks does target exists and it is directory or file.
+func checkTargets(targets []string) (map[string]bool, error) {
+	isDir := make(map[string]bool)
+	for _, target := range targets {
+		fileInfo, err := os.Stat(target)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil, fmt.Errorf("target does not exists %q: %v\n", filepath.ToSlash(target), err)
+			}
+			return nil, err
+		}
+		isDir[target] = fileInfo.IsDir()
+	}
+	return isDir, nil
+}
 
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		return nil, fmt.Errorf("directory %q does not exist", dir)
+func (c *Counter) Run(targets []string) (*Result, error) {
+	isDir, err := checkTargets(targets)
+	if err != nil {
+		return nil, err
 	}
 
-	numWorkers := c.Config.NumWorkers
-	maximumWaitingWork := numWorkers * 4
-	c.filesToAnalyze = make(chan string, maximumWaitingWork)
+	// initializes worker pool
+	c.reset()
 
-	c.logVerbosef("creating %d workers with work queue of capacity %d", numWorkers, maximumWaitingWork)
-	for i := 0; i < numWorkers; i++ {
+	workersCount := c.Config.NumWorkers
+	maximumWaitingWork := workersCount * 4
+	c.filesToAnalyze = make(chan string, maximumWaitingWork)
+	c.logVerbosef("creating %d workers with work queue of capacity %d", workersCount, maximumWaitingWork)
+	for range workersCount {
 		c.workers.Add(1)
 		go c.analyzeFilesWorker()
+	}
+
+	combinedResult := Result{}
+	for _, target := range targets {
+		if isDir[target] {
+			err := c.walkDir(target)
+			if err != nil {
+				return nil, err
+			}
+			c.workers.Wait()
+
+			result := Result{
+				c.lines,
+			}
+
+			combinedResult = MergeResults(combinedResult, result)
+		} else {
+			c.FilesFound.Add(1)
+			c.filesToAnalyze <- target
+			
+		}
+
+	}
+
+	close(c.filesToAnalyze)
+	c.workers.Wait()
+
+	return &combinedResult, nil
+}
+
+func (c *Counter) startAnalysis() {
+	c.reset()
+}
+
+// analyzeDirectory analyzes the given directory and returns the results.
+// It recursively walks the directory tree using goroutines for performance.
+func (c *Counter) analyzeDirectory(dir string) (*Result, error) {
+	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		return nil, fmt.Errorf("directory %q does not exist", dir)
 	}
 
 	c.logVerbosef("starting analysis at: %q", filepath.ToSlash(dir))
@@ -77,11 +136,9 @@ func (c *Counter) Run(dir string) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	close(c.filesToAnalyze)
-	c.workers.Wait()
 
 	// Makes copy of result.
-	c.logVerbosef("coping result")
+	c.logVerbosef("copying result")
 	linesByExt := make(map[string]int)
 	for ext, count := range c.lines {
 		linesByExt[ext] = count

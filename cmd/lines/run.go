@@ -6,15 +6,20 @@ import (
 	"os"
 	"time"
 
+	"github.com/Moderrek/lines/pkg/lines"
 	"github.com/fatih/color"
 	"github.com/mattn/go-isatty"
-	"github.com/moderrek/lines/pkg/lines"
 )
 
 func run(stdout, stderr io.Writer, args []string) error {
 	opts, fs, err := parseFlags(stderr, args)
 	if err != nil {
 		return err
+	}
+
+	targets := fs.Args()
+	if len(targets) == 0 {
+		targets = []string{"."}
 	}
 
 	isStdoutTerminal := isatty.IsTerminal(os.Stdout.Fd())
@@ -24,12 +29,12 @@ func run(stdout, stderr io.Writer, args []string) error {
 	color.NoColor = !useColor
 
 	if opts.version {
-		fmt.Printf("%s version %s created by %s\n", PROGRAM_NAME, VERSION, AUTHOR)
+		fmt.Printf("%s version %s created by %s\n", ProgramName, Version, Author)
 		return nil
 	}
 
 	if opts.help {
-		fmt.Fprintf(stdout, "Usage: %s [options]\n", PROGRAM_NAME)
+		fmt.Fprintf(stdout, "Usage: %s [options]\n", ProgramName)
 		fs.SetOutput(stdout)
 		fs.PrintDefaults()
 		return nil
@@ -52,7 +57,7 @@ func run(stdout, stderr io.Writer, args []string) error {
 		go startProgressReporter(stderr, stopProgress, startTime, counter)
 	}
 
-	result, err := counter.Run(opts.dir)
+	result, err := counter.Run(targets)
 	if err != nil {
 		return err
 	}

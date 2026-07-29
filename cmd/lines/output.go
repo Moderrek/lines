@@ -6,8 +6,8 @@ import (
 	"io"
 	"sort"
 
+	"github.com/Moderrek/lines/pkg/lines"
 	"github.com/fatih/color"
-	"github.com/moderrek/lines/pkg/lines"
 )
 
 func printJSONOutput(w io.Writer, result *lines.Result) error {

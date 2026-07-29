@@ -20,7 +20,7 @@ type cliOptions struct {
 
 func parseFlags(stderr io.Writer, args []string) (*cliOptions, *flag.FlagSet, error) {
 	opts := &cliOptions{}
-	fs := flag.NewFlagSet(PROGRAM_NAME, flag.ContinueOnError)
+	fs := flag.NewFlagSet(ProgramName, flag.ContinueOnError)
 	fs.SetOutput(stderr)
 
 	fs.StringVar(&opts.dir, "dir", ".", "The directory to analyze")
